@@ -1,0 +1,1198 @@
+-- Vlout STORE Hub - Premium Edition (Initial Loading + Draggable UI + Execution Countdown Loader)
+
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+-- ลบ UI เก่าทิ้งถ้ามีอยู่แล้ว
+if CoreGui:FindFirstChild("VloutStoreHub") then
+	CoreGui.VloutStoreHub:Destroy()
+end
+
+-- สร้าง ScreenGui หลัก
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "VloutStoreHub"
+ScreenGui.Parent = CoreGui
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ResetOnSpawn = false
+
+-- ฟังก์ชันสร้างหน้าต่างโหลดแบบสวยหรู (ใช้ได้ทั้งตอนเปิด Hub และตอนกดรันสคริปต์)
+local function ShowLoadingScreen(titleText, subText, accentColor1, accentColor2, durationSeconds, onComplete)
+	local LoaderFrame = Instance.new("Frame")
+	LoaderFrame.Name = "LoaderFrame"
+	LoaderFrame.Parent = ScreenGui
+	LoaderFrame.BackgroundColor3 = Color3.fromRGB(16, 16, 22)
+	LoaderFrame.BorderSizePixel = 0
+	LoaderFrame.Position = UDim2.new(0.5, -190, 0.5, -85)
+	LoaderFrame.Size = UDim2.new(0, 380, 0, 170)
+	LoaderFrame.BackgroundTransparency = 1
+
+	local Corner = Instance.new("UICorner")
+	Corner.CornerRadius = UDim.new(0, 14)
+	Corner.Parent = LoaderFrame
+
+	local Stroke = Instance.new("UIStroke")
+	Stroke.Thickness = 2
+	Stroke.Color = Color3.fromRGB(255, 255, 255)
+	Stroke.Parent = LoaderFrame
+
+	local StrokeGrad = Instance.new("UIGradient")
+	StrokeGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, accentColor1),
+		ColorSequenceKeypoint.new(1, accentColor2)
+	})
+	StrokeGrad.Rotation = 45
+	StrokeGrad.Parent = Stroke
+
+	-- หัวข้อการโหลด
+	local TitleLabel = Instance.new("TextLabel")
+	TitleLabel.Parent = LoaderFrame
+	TitleLabel.BackgroundTransparency = 1
+	TitleLabel.Position = UDim2.new(0, 20, 0, 18)
+	TitleLabel.Size = UDim2.new(1, -40, 0, 30)
+	TitleLabel.Font = Enum.Font.GothamBold
+	TitleLabel.Text = titleText
+	TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	TitleLabel.TextSize = 18
+	TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+	-- ข้อความสถานะ / นับวินาที
+	local SubLabel = Instance.new("TextLabel")
+	SubLabel.Parent = LoaderFrame
+	SubLabel.BackgroundTransparency = 1
+	SubLabel.Position = UDim2.new(0, 20, 0, 50)
+	SubLabel.Size = UDim2.new(1, -40, 0, 22)
+	SubLabel.Font = Enum.Font.Gotham
+	SubLabel.Text = subText
+	SubLabel.TextColor3 = Color3.fromRGB(185, 190, 210)
+	SubLabel.TextSize = 13
+	SubLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+	-- ตัวเลขเปอร์เซ็นต์มุมขวา
+	local PercentLabel = Instance.new("TextLabel")
+	PercentLabel.Parent = LoaderFrame
+	PercentLabel.BackgroundTransparency = 1
+	PercentLabel.Position = UDim2.new(0, 20, 0, 82)
+	PercentLabel.Size = UDim2.new(1, -40, 0, 22)
+	PercentLabel.Font = Enum.Font.GothamBold
+	PercentLabel.Text = "0%"
+	PercentLabel.TextColor3 = accentColor1
+	PercentLabel.TextSize = 14
+	PercentLabel.TextXAlignment = Enum.TextXAlignment.Right
+
+	-- พื้นหลังหลอดดาวน์โหลด
+	local BarBg = Instance.new("Frame")
+	BarBg.Parent = LoaderFrame
+	BarBg.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+	BarBg.BorderSizePixel = 0
+	BarBg.Position = UDim2.new(0, 20, 0, 110)
+	BarBg.Size = UDim2.new(1, -40, 0, 14)
+
+	local BarBgCorner = Instance.new("UICorner")
+	BarBgCorner.CornerRadius = UDim.new(1, 0)
+	BarBgCorner.Parent = BarBg
+
+	-- ตัวหลอดวิ่งสีไล่เฉด
+	local BarFill = Instance.new("Frame")
+	BarFill.Parent = BarBg
+	BarFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	BarFill.BorderSizePixel = 0
+	BarFill.Size = UDim2.new(0, 0, 1, 0)
+
+	local BarFillCorner = Instance.new("UICorner")
+	BarFillCorner.CornerRadius = UDim.new(1, 0)
+	BarFillCorner.Parent = BarFill
+
+	local BarGrad = Instance.new("UIGradient")
+	BarGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, accentColor1),
+		ColorSequenceKeypoint.new(1, accentColor2)
+	})
+	BarGrad.Parent = BarFill
+
+	-- ลายน้ำด้านล่าง
+	local FooterLabel = Instance.new("TextLabel")
+	FooterLabel.Parent = LoaderFrame
+	FooterLabel.BackgroundTransparency = 1
+	FooterLabel.Position = UDim2.new(0, 20, 0, 134)
+	FooterLabel.Size = UDim2.new(1, -40, 0, 20)
+	FooterLabel.Font = Enum.Font.GothamSemibold
+	FooterLabel.Text = "Vlout STORE Hub • Premium System"
+	FooterLabel.TextColor3 = Color3.fromRGB(115, 120, 140)
+	FooterLabel.TextSize = 11
+	FooterLabel.TextXAlignment = Enum.TextXAlignment.Center
+
+	-- เอฟเฟกต์เปิดหน้าต่างนุ่มนวล
+	TweenService:Create(LoaderFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		BackgroundTransparency = 0
+	}):Play()
+
+	-- ระบบวิ่งเปอร์เซ็นต์และนับถอยหลังวินาทีแบบลื่นๆ
+	task.spawn(function()
+		local startTime = tick()
+		while true do
+			local elapsed = tick() - startTime
+			local progress = math.clamp(elapsed / durationSeconds, 0, 1)
+			local remaining = math.max(0, durationSeconds - elapsed)
+
+			BarFill.Size = UDim2.new(progress, 0, 1, 0)
+			PercentLabel.Text = string.format("%d%%", math.floor(progress * 100))
+			SubLabel.Text = string.format("%s (เหลืออีก %.1f วินาที...)", subText, remaining)
+
+			if progress >= 1 then
+				break
+			end
+			task.wait(0.03)
+		end
+
+		SubLabel.Text = "ดาวน์โหลดเสร็จสมบูรณ์! กำลังเปิดใช้งาน..."
+		PercentLabel.Text = "100%"
+		task.wait(0.35)
+
+		-- เอฟเฟกต์ปิดหน้าต่างโหลด
+		local fadeOut = TweenService:Create(LoaderFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			BackgroundTransparency = 1
+		})
+		fadeOut:Play()
+		fadeOut.Completed:Wait()
+		LoaderFrame:Destroy()
+
+		if onComplete then
+			onComplete()
+		end
+	end)
+end
+
+-- ฟังก์ชันสคริปต์สุคุนะ (ที่คุณส่งมา)
+local function RunSukunaScript()
+	if not isfile("Sukuna.rbxmx") then
+		writefile("Sukuna.rbxmx", game:HttpGet("https://github.com/ian49972/RBXMS/raw/refs/heads/main/Sukuna.rbxmx"))
+	end
+
+	writefile("SUKUNA.mp3", game:HttpGet("https://github.com/ian49972/smth/raw/refs/heads/main/SUKUNA.mp3"))
+	writefile("LAUGH.mp3", game:HttpGet("https://github.com/ian49972/smth/raw/refs/heads/main/LAUGH.mp3"))
+	writefile("ArrowExplode.mp3", game:HttpGet("https://github.com/ian49972/smth/raw/refs/heads/main/ArrowExplode.mp3"))
+	writefile("Furnance.mp3", game:HttpGet("https://github.com/ian49972/smth/raw/refs/heads/main/Furnance.mp3"))
+	writefile("HAHAHA.mp3", game:HttpGet("https://github.com/ian49972/smth/raw/refs/heads/main/HAHAHA.mp3"))
+	writefile("SLASH.mp3", game:HttpGet("https://github.com/ian49972/smth/raw/refs/heads/main/SLASH.mp3"))
+
+	local TS = game:GetService("TweenService")
+	local RunService = game:GetService("RunService")
+
+	local EasingStyleMap = {
+		[Enum.PoseEasingStyle.Linear]   = Enum.EasingStyle.Linear,
+		[Enum.PoseEasingStyle.Bounce]   = Enum.EasingStyle.Bounce,
+		[Enum.PoseEasingStyle.Cubic]    = Enum.EasingStyle.Cubic,
+		[Enum.PoseEasingStyle.Elastic]  = Enum.EasingStyle.Elastic,
+		[Enum.PoseEasingStyle.Constant] = Enum.EasingStyle.Linear,
+	}
+
+	local EasingDirectionMap = {
+		[Enum.PoseEasingDirection.In]    = Enum.EasingDirection.In,
+		[Enum.PoseEasingDirection.Out]   = Enum.EasingDirection.Out,
+		[Enum.PoseEasingDirection.InOut] = Enum.EasingDirection.InOut,
+	}
+
+	local function PlayKeyframeSequence(Model, KeyframeSequence, SpeedMult)
+		SpeedMult = SpeedMult or 1
+
+		local keyframes = {}
+		for _, kf in ipairs(KeyframeSequence:GetKeyframes()) do
+			table.insert(keyframes, {Time = kf.Time, KF = kf})
+		end
+		table.sort(keyframes, function(a,b) return a.Time < b.Time end)
+
+		if #keyframes == 0 then return end
+
+		local motorMap = {}
+		local boneMap = {}
+		local valueMap = {}
+		local tweenList = {}
+
+		local function ResolveInstance(pose)
+			local name = pose.Name
+			if motorMap[name] then return motorMap[name], "Motor6D" end
+			if boneMap[name] then return boneMap[name], "Bone" end
+
+			for _, motor in ipairs(Model:GetDescendants()) do
+				if motor:IsA("Motor6D") and motor.Part1 and motor.Part0 then
+					if motor.Part1.Name == name and motor.Part0.Name == pose.Parent.Name then
+						motorMap[name] = motor
+						return motor, "Motor6D"
+					end
+				end
+			end
+
+			for _, bone in ipairs(Model:GetDescendants()) do
+				if bone:IsA("Bone") and bone.Name == name and bone.Parent and bone.Parent.Name == pose.Parent.Name then
+					boneMap[name] = bone
+					return bone, "Bone"
+				end
+			end
+			return nil, nil
+		end
+
+		local poseTables = {}
+		for i, entry in ipairs(keyframes) do
+			local tab = {Time = entry.Time, Poses = {}}
+			for _, pose in ipairs(entry.KF:GetDescendants()) do
+				if pose:IsA("Pose") and pose.Weight > 0 then
+					local instance, typ = ResolveInstance(pose)
+					if instance then
+						if not valueMap[pose.Name] then
+							local val = Instance.new("CFrameValue")
+							val.Name = "AnimValue"
+							val.Parent = instance
+							valueMap[pose.Name] = val
+						end
+						tab.Poses[pose.Name] = {
+							Instance = instance,
+							Type = typ,
+							CFrame = pose.CFrame,
+							Style = pose.EasingStyle,
+							Dir = pose.EasingDirection,
+						}
+					end
+				end
+			end
+			poseTables[i] = tab
+		end
+
+		for i = 1, #poseTables-1 do
+			local kf1 = poseTables[i]
+			local kf2 = poseTables[i+1]
+			local duration = (kf2.Time - kf1.Time) / SpeedMult
+
+			local group = {Duration = duration, Tweens = {}}
+			for name, data2 in pairs(kf2.Poses) do
+				local data1 = kf1.Poses[name] or poseTables[1].Poses[name]
+				if data1 then
+					local ti = TweenInfo.new(duration,
+						EasingStyleMap[data2.Style] or Enum.EasingStyle.Linear,
+						EasingDirectionMap[data2.Dir] or Enum.EasingDirection.InOut
+					)
+					local tween = TS:Create(valueMap[name], ti, {Value = data2.CFrame})
+					group.Tweens[name] = tween
+				end
+			end
+			table.insert(tweenList, group)
+		end
+
+		local heartbeatConn = RunService.Heartbeat:Connect(function()
+			for name, valObj in pairs(valueMap) do
+				local cf = valObj.Value
+				local entry = poseTables[1].Poses[name]
+				if entry and (entry.Type == "Motor6D" or entry.Type == "Bone") then
+					entry.Instance.Transform = cf
+				end
+			end
+		end)
+
+		local playing = true
+		local function PlayOnce()
+			for _, group in ipairs(tweenList) do
+				for _, tween in pairs(group.Tweens) do
+					tween:Play()
+				end
+				task.wait(group.Duration)
+			end
+		end
+
+		task.spawn(function()
+			while playing and Model and Model.Parent do
+				PlayOnce()
+				task.wait()
+			end
+		end)
+
+		return {
+			Length = poseTables[#poseTables].Time / SpeedMult,
+			Stop = function()
+				playing = false
+				if heartbeatConn then heartbeatConn:Disconnect() heartbeatConn = nil end
+				for _, group in ipairs(tweenList) do
+					for _, tween in pairs(group.Tweens) do tween:Cancel() end
+				end
+				for _, v in pairs(valueMap) do if v then v:Destroy() end end
+			end,
+			Play = PlayOnce,
+		}
+	end
+
+	local Lighting = game:GetService("Lighting")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+	local character = player.Character or player.CharacterAdded:Wait()
+	local hrp = character:WaitForChild("HumanoidRootPart")
+	local humanoid = character:WaitForChild("Humanoid")
+	local char = character
+	local camera = workspace.CurrentCamera
+
+	local animModel = game:GetObjects(getcustomasset("Sukuna.rbxmx"))[1]
+	animModel.Parent = ReplicatedStorage
+
+	local AnimsFolder = animModel:WaitForChild("Anims")
+	local EffectsFolder = animModel:WaitForChild("Effects")
+	local DomainFolder = EffectsFolder:WaitForChild("Domain")
+	local FurnanceFolder = EffectsFolder:WaitForChild("Furnance")
+
+	local malevolentShrine = DomainFolder:FindFirstChild("MalevolentShrine", true)
+	local awakenKeyframe = AnimsFolder:FindFirstChild("Awaken", true)
+	local shrineKeyframe = AnimsFolder:FindFirstChild("Shrine", true)
+	local openKeyframe = AnimsFolder:FindFirstChild("Open", true)
+	local worldCutKeyframe = AnimsFolder:FindFirstChild("WorldCut", true)
+	local rushKeyframe = AnimsFolder:FindFirstChild("Rush", true)
+
+	local FX = DomainFolder:FindFirstChild("FX", true)
+	local GroundFX = DomainFolder:FindFirstChild("GroundFX", true)
+
+	local Attachment1 = DomainFolder:FindFirstChild("Attachment", true)
+	local Attachment2 = DomainFolder:FindFirstChild("Attachment2", true)
+
+	local RedAttachment = FurnanceFolder:FindFirstChild("Red")
+	local BlackAttachment = FurnanceFolder:FindFirstChild("Black")
+
+	local WorldSlashFolder = EffectsFolder:FindFirstChild("WorldSlash")
+	local DustAttachment = WorldSlashFolder and WorldSlashFolder:FindFirstChild("Dust")
+	local SlashMesh = WorldSlashFolder and WorldSlashFolder:FindFirstChild("Slash")
+
+	local RushFolder = EffectsFolder:FindFirstChild("Rush")
+	local SlashesAttachment = RushFolder and RushFolder:FindFirstChild("Slashes")
+
+	local leftFireArmTemplate = FurnanceFolder:FindFirstChild("Left FireArm")
+	local rightFireArmTemplate = FurnanceFolder:FindFirstChild("Right FireArm")
+	local arrowTemplate = FurnanceFolder:FindFirstChild("Arrow")
+	local arrow2Template = FurnanceFolder:FindFirstChild("Arrow2")
+	local groundFireTemplate = FurnanceFolder:FindFirstChild("GroundFire")
+	local fireSlapTemplate = FurnanceFolder:FindFirstChild("fireslap")
+	local thingyTemplate = FurnanceFolder:FindFirstChild("thingy")
+
+	local PreBeamTemplate = FurnanceFolder:FindFirstChild("PreBeam")
+	local BeamCoreTemplate = FurnanceFolder:FindFirstChild("BeamCore")
+	local FloorTemplate = FurnanceFolder:FindFirstChild("Floor")
+	local HitboxTemplate = FurnanceFolder:FindFirstChild("Hitbox")
+
+	local unleashTool = Instance.new("Tool")
+	unleashTool.Name = "Sukuna"
+	unleashTool.RequiresHandle = false
+	unleashTool.Parent = player.Backpack
+
+	local domainTool = Instance.new("Tool")
+	domainTool.Name = "Malevolent Shrine"
+	domainTool.RequiresHandle = false
+
+	local furnanceTool = Instance.new("Tool")
+	furnanceTool.Name = "Furnance"
+	furnanceTool.RequiresHandle = false
+
+	local worldCutTool = Instance.new("Tool")
+	worldCutTool.Name = "World Cutting Slash"
+	worldCutTool.RequiresHandle = false
+
+	local rushTool = Instance.new("Tool")
+	rushTool.Name = "Rush Beatdown"
+	rushTool.RequiresHandle = false
+
+	local leftHandle, rightHandle
+	local leftFingerMotor, rightFingerMotor
+	local particlePulseConn
+
+	local function startEffects()
+		local shakeConn = RunService.RenderStepped:Connect(function()
+			local rx = (math.random() - 0.5) * 0.08
+			local ry = (math.random() - 0.5) * 0.08
+			local rz = (math.random() - 0.5) * 0.06
+			camera.CFrame = camera.CFrame * CFrame.Angles(rx, ry, rz)
+		end)
+		return shakeConn
+	end
+
+	local function hideFingers()
+		if leftHandle then
+			for _, part in ipairs(leftHandle:GetDescendants()) do
+				if part:IsA("BasePart") then
+					part.Transparency = 1
+					part.CanCollide = false
+				end
+			end
+		end
+		if rightHandle then
+			for _, part in ipairs(rightHandle:GetDescendants()) do
+				if part:IsA("BasePart") then
+					part.Transparency = 1
+					part.CanCollide = false
+				end
+			end
+		end
+	end
+
+	local function destroyFingers()
+		if leftFingerMotor then leftFingerMotor:Destroy() leftFingerMotor = nil end
+		if rightFingerMotor then rightFingerMotor:Destroy() rightFingerMotor = nil end
+		if leftHandle then leftHandle:Destroy() leftHandle = nil end
+		if rightHandle then rightHandle:Destroy() rightHandle = nil end
+	end
+
+	local function spawnFingers(assetId)
+		destroyFingers()
+
+		local ok, model = pcall(function() return game:GetObjects(assetId)[1] end)
+		if not ok or not model then return end
+
+		leftHandle = model:FindFirstChild("LeftHandle")
+		rightHandle = model:FindFirstChild("RightHandle")
+		if not (leftHandle and rightHandle) then 
+			model:Destroy() 
+			return 
+		end
+
+		local leftArm = char:FindFirstChild("Left Arm") or char:FindFirstChild("LeftUpperArm")
+		local rightArm = char:FindFirstChild("Right Arm") or char:FindFirstChild("RightUpperArm")
+		local skinColor = (leftArm and leftArm.Color) or (rightArm and rightArm.Color) or Color3.fromRGB(255, 204, 153)
+
+		local handOffset = CFrame.new(0, -0.85, 0)
+
+		local leftBase = leftHandle:FindFirstChildWhichIsA("BasePart") or leftHandle
+		for _, part in pairs(leftHandle:GetDescendants()) do
+			if part:IsA("BasePart") then part.Color = skinColor end
+		end
+		leftFingerMotor = Instance.new("Motor6D")
+		leftFingerMotor.Name = "LeftFingerJoint"
+		leftFingerMotor.Part0 = leftArm
+		leftFingerMotor.Part1 = leftBase
+		leftFingerMotor.C0 = handOffset
+		leftFingerMotor.C1 = CFrame.new()
+		leftFingerMotor.Parent = leftArm
+		leftHandle.Parent = char
+
+		local rightBase = rightHandle:FindFirstChildWhichIsA("BasePart") or rightHandle
+		for _, part in pairs(rightHandle:GetDescendants()) do
+			if part:IsA("BasePart") then part.Color = skinColor end
+		end
+		rightFingerMotor = Instance.new("Motor6D")
+		rightFingerMotor.Name = "RightFingerJoint"
+		rightFingerMotor.Part0 = rightArm
+		rightFingerMotor.Part1 = rightBase
+		rightFingerMotor.C0 = handOffset
+		rightFingerMotor.C1 = CFrame.new()
+		rightFingerMotor.Parent = rightArm
+		rightHandle.Parent = char
+
+		model:Destroy()
+	end
+
+	local function tweenShrine(fromCF, toCF, time, onDone)
+		local startTime = tick()
+		local conn
+		conn = RunService.RenderStepped:Connect(function()
+			local alpha = math.clamp((tick() - startTime) / time, 0, 1)
+			malevolentShrine:PivotTo(fromCF:Lerp(toCF, alpha))
+			if alpha >= 1 then
+				conn:Disconnect()
+				if onDone then onDone() end
+			end
+		end)
+	end
+
+	local function resetShrine()
+		if FX then FX.Parent = nil end
+		if GroundFX then GroundFX.Parent = nil end
+
+		TS:Create(Lighting, TweenInfo.new(2, Enum.EasingStyle.Sine), {ClockTime = 14}):Play()
+
+		if malevolentShrine.Parent == workspace then
+			local current = malevolentShrine:GetPivot()
+			local down = current * CFrame.new(0, -60, 0)
+			tweenShrine(current, down, 2, function()
+				malevolentShrine.Parent = ReplicatedStorage
+			end)
+		end
+	end
+
+	unleashTool.Activated:Connect(function()
+		unleashTool:Destroy()
+
+		local head = character:FindFirstChild("Head")
+		if head then
+			local decal = Instance.new("Decal")
+			decal.Name = "SukunaFace"
+			decal.Texture = "rbxassetid://16324571117"
+			decal.Face = Enum.NormalId.Front
+			decal.Parent = head
+			decal.Transparency = 1
+			TS:Create(decal, TweenInfo.new(1), {Transparency = 0}):Play()
+		end
+
+		local laughSound = Instance.new("Sound")
+		laughSound.SoundId = getcustomasset("LAUGH.mp3")
+		laughSound.Volume = 1
+		laughSound.Parent = workspace
+		laughSound:Play()
+
+		hrp.Anchored = true
+
+		local animator = humanoid:FindFirstChildOfClass("Animator")
+		if animator then animator:Destroy() end
+
+		local animPlayer = awakenKeyframe and PlayKeyframeSequence(character, awakenKeyframe, 1.1)
+
+		task.spawn(function()
+			task.wait(13)
+			local shirt = character:FindFirstChildOfClass("Shirt")
+			if shirt then shirt:Destroy() end
+		end)
+
+		task.wait(14)
+		if animPlayer then animPlayer:Stop() end
+
+		if not humanoid:FindFirstChildOfClass("Animator") then
+			Instance.new("Animator", humanoid)
+		end
+
+		hrp.Anchored = false
+		
+		domainTool.Parent = player.Backpack
+		furnanceTool.Parent = player.Backpack
+		worldCutTool.Parent = player.Backpack
+		rushTool.Parent = player.Backpack
+	end)
+
+	domainTool.Activated:Connect(function()
+		local sfx = Instance.new("Sound")
+		sfx.SoundId = getcustomasset("SUKUNA.mp3")
+		sfx.Volume = 1
+		sfx.Parent = workspace
+		sfx:Play()
+
+		spawnFingers("rbxassetid://18637374258")
+
+		if shrineKeyframe then
+			local animator = humanoid:FindFirstChildOfClass("Animator")
+			if animator then animator:Destroy() end
+
+			hrp.Anchored = true
+
+			local domainAnimPlayer = PlayKeyframeSequence(character, shrineKeyframe, 1)
+
+			task.delay(4, function()
+				if domainAnimPlayer then domainAnimPlayer:Stop() end
+
+				local red = RedAttachment and RedAttachment:Clone()
+				if red then
+					red.Parent = hrp
+					task.delay(3, function() if red then red:Destroy() end end)
+				end
+
+				task.delay(3, function()
+					local black = BlackAttachment and BlackAttachment:Clone()
+					if black then
+						black.Parent = hrp
+						task.delay(2, function()
+							if black then black:Destroy() end
+
+							if Attachment1 then Attachment1.Parent = hrp end
+							if Attachment2 then Attachment2.Parent = hrp end
+
+							for _, att in pairs({Attachment1, Attachment2}) do
+								if att then
+									for _, p in ipairs(att:GetChildren()) do
+										if p:IsA("ParticleEmitter") then
+											p.Enabled = true
+											task.delay(0.5, function()
+												if p and p.Parent then p.Enabled = false end
+											end)
+										end
+									end
+								end
+							end
+						end)
+					end
+				end)
+			end)
+
+			task.delay(20, function()
+				if not humanoid:FindFirstChildOfClass("Animator") then
+					Instance.new("Animator", humanoid)
+				end
+				hrp.Anchored = false
+				hideFingers()
+				destroyFingers()
+
+				if particlePulseConn then
+					particlePulseConn:Disconnect()
+					particlePulseConn = nil
+				end
+
+				for _, att in pairs({Attachment1, Attachment2}) do
+					if att then
+						for _, p in ipairs(att:GetChildren()) do
+							if p:IsA("ParticleEmitter") then p.Enabled = false end
+						end
+					end
+				end
+			end)
+		end
+
+		task.wait(7)
+
+		if malevolentShrine.Parent ~= workspace then
+			malevolentShrine.Parent = workspace
+		end
+
+		TS:Create(Lighting, TweenInfo.new(2), {ClockTime = 0}):Play()
+
+		local back = hrp.CFrame - hrp.CFrame.LookVector * 25
+		local endPos = back.Position + Vector3.new(0, 1, 0)
+		local targetCF = CFrame.new(endPos, endPos + hrp.CFrame.LookVector)
+		local startCF = targetCF * CFrame.new(0, -100, 0)
+
+		malevolentShrine:PivotTo(startCF)
+
+		local rockPart = malevolentShrine:FindFirstChild("Rock2", true) or malevolentShrine:FindFirstChild("Rocks2", true)
+		local beam = rockPart and rockPart:FindFirstChildWhichIsA("Beam")
+		if beam then beam.Enabled = true end
+
+		task.wait(2)
+		tweenShrine(startCF, targetCF, 3, function()
+			task.wait(2)
+			local shakeConn = startEffects()
+
+			local shrine2 = malevolentShrine:FindFirstChild("Shrine2", true)
+			if shrine2 and shrine2:IsA("MeshPart") then
+				local centerCF = shrine2.CFrame
+				if FX then FX.Parent = workspace FX.CFrame = centerCF end
+				if GroundFX then GroundFX.Parent = workspace GroundFX.CFrame = centerCF * CFrame.new(0, -35, 0) end
+			end
+			if beam then beam.Enabled = false end
+
+			task.delay(32, function()
+				if shakeConn then shakeConn:Disconnect() end
+				resetShrine()
+			end)
+		end)
+	end)
+
+	furnanceTool.Activated:Connect(function()
+		local sfx = Instance.new("Sound")
+		sfx.SoundId = getcustomasset("Furnance.mp3")
+		sfx.Volume = 1
+		sfx.Parent = workspace
+		sfx:Play()
+
+		if not openKeyframe then return end
+
+		local originalSpeed = humanoid.WalkSpeed
+		humanoid.WalkSpeed = 0
+
+		local animator = humanoid:FindFirstChildOfClass("Animator")
+		if animator then animator:Destroy() end
+
+		local furnanceAnimPlayer = PlayKeyframeSequence(character, openKeyframe, 1.3)
+
+		local leftClone, rightClone, fireSlapClone, thingyClone
+
+		if leftFireArmTemplate and rightFireArmTemplate then
+			leftClone = leftFireArmTemplate:Clone()
+			rightClone = rightFireArmTemplate:Clone()
+
+			local leftArm = char:FindFirstChild("Left Arm") or char:FindFirstChild("LeftUpperArm")
+			local rightArm = char:FindFirstChild("Right Arm") or char:FindFirstChild("RightUpperArm")
+
+			local leftWeld = Instance.new("Motor6D")
+			leftWeld.Part0 = leftArm
+			leftWeld.Part1 = leftClone
+			leftWeld.C0 = CFrame.new(0, 0, 0)
+			leftWeld.Parent = leftClone
+			leftClone.Parent = char
+			leftClone.Anchored = false
+
+			local rightWeld = Instance.new("Motor6D")
+			rightWeld.Part0 = rightArm
+			rightWeld.Part1 = rightClone
+			rightWeld.C0 = CFrame.new(0, 0, 0)
+			rightWeld.Parent = rightClone
+			rightClone.Parent = char
+			rightClone.Anchored = false
+
+			for _, obj in ipairs(leftClone:GetDescendants()) do
+				if obj:IsA("Beam") then obj.Enabled = false end
+			end
+			for _, obj in ipairs(rightClone:GetDescendants()) do
+				if obj:IsA("Beam") then obj.Enabled = false end
+			end
+
+			task.delay(2.5, function()
+				if not (leftClone and rightClone and leftClone.Parent and rightClone.Parent) then return end
+
+				local d1 = leftClone:FindFirstChild("d1")
+				local d2 = rightClone:FindFirstChild("d2")
+
+				if d1 and d2 then
+					for _, beam in ipairs(d1:GetChildren()) do
+						if beam:IsA("Beam") then
+							beam.Attachment0 = d1
+							beam.Attachment1 = d2
+							beam.Enabled = true
+						end
+					end
+				end
+
+				local colorCorr = Instance.new("ColorCorrectionEffect")
+				colorCorr.Saturation = -1
+				colorCorr.Parent = Lighting
+
+				local zoomIn = TS:Create(camera, TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {FieldOfView = 50})
+				local zoomOut = TS:Create(camera, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {FieldOfView = 70})
+				zoomIn:Play()
+				task.wait(0.5)
+				zoomOut:Play()
+
+				task.delay(1.2, function()
+					TS:Create(colorCorr, TweenInfo.new(1.5), {Saturation = 0}):Play()
+					task.delay(2, function()
+						colorCorr:Destroy()
+					end)
+				end)
+
+				if fireSlapTemplate then
+					fireSlapClone = fireSlapTemplate:Clone()
+					fireSlapClone.Parent = char
+					local slapWeld = fireSlapClone:FindFirstChild("HitboxWeld")
+					if slapWeld and slapWeld:IsA("ManualWeld") then
+						slapWeld.Part1 = leftArm
+					end
+					fireSlapClone.Anchored = false
+
+					for _, emitter in ipairs(fireSlapClone:GetDescendants()) do
+						if emitter:IsA("ParticleEmitter") then emitter.Enabled = true end
+					end
+
+					task.delay(0.3, function()
+						if fireSlapClone then
+							for _, emitter in ipairs(fireSlapClone:GetDescendants()) do
+								if emitter:IsA("ParticleEmitter") then emitter.Enabled = false end
+							end
+						end
+					end)
+				end
+
+				if thingyTemplate then
+					thingyClone = thingyTemplate:Clone()
+					thingyClone.Parent = char
+					local thingyWeld = thingyClone:FindFirstChild("HitboxWeld")
+					if thingyWeld and thingyWeld:IsA("ManualWeld") then
+						thingyWeld.Part1 = hrp
+					end
+					thingyClone.Anchored = false
+				end
+			end)
+
+			task.delay(6, function()
+				if leftClone then leftClone:Destroy() end
+				if rightClone then rightClone:Destroy() end
+				if fireSlapClone then fireSlapClone:Destroy() end
+				if thingyClone then thingyClone:Destroy() end
+
+				if arrow2Template and groundFireTemplate then
+					local arrowClone = arrowTemplate:Clone()
+					local groundClone = groundFireTemplate:Clone()
+
+					arrowClone.Parent = workspace
+					groundClone.Parent = workspace
+
+					arrowClone:PivotTo(hrp.CFrame)
+					groundClone:PivotTo(hrp.CFrame * CFrame.new(0, -3, -5))
+
+					local arrowWeld = arrowClone:FindFirstChild("HitboxWeld")
+					local groundWeld = groundClone:FindFirstChild("HitboxWeld")
+
+					if arrowWeld and arrowWeld:IsA("ManualWeld") then arrowWeld.Part1 = hrp end
+					if groundWeld and groundWeld:IsA("ManualWeld") then groundWeld.Part1 = hrp end
+
+					task.delay(4, function()
+						local shootPos = arrowClone.CFrame.Position
+						if arrowClone then arrowClone:Destroy() end
+						if groundClone then groundClone:Destroy() end
+
+						local shotSound = Instance.new("Sound")
+						shotSound.SoundId = "rbxassetid://331888892"
+						shotSound.Volume = 1
+						shotSound.Parent = workspace
+						shotSound:Play()
+
+						local flyingArrow = arrow2Template:Clone()
+						flyingArrow.Parent = workspace
+						local mainPart = flyingArrow:FindFirstChildWhichIsA("BasePart") or flyingArrow
+
+						for _, v in ipairs(flyingArrow:GetDescendants()) do
+							if v:IsA("BodyVelocity") then v:Destroy() end
+						end
+
+						flyingArrow:PivotTo(CFrame.new(shootPos))
+
+						local bv = Instance.new("BodyVelocity")
+						bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+						bv.Velocity = hrp.CFrame.LookVector * 150
+						bv.Parent = mainPart
+
+						local conn
+						conn = RunService.Heartbeat:Connect(function()
+							if not flyingArrow or not flyingArrow.Parent then
+								if conn then conn:Disconnect() end
+								return
+							end
+							if bv.Velocity.Magnitude > 5 then
+								local vel = bv.Velocity
+								local yaw = math.deg(math.atan2(-vel.X, -vel.Z))
+								mainPart.Rotation = Vector3.new(0, yaw, 0)
+							end
+						end)
+
+						local hitConn
+						hitConn = mainPart.Touched:Connect(function(hit)
+							local hum = hit.Parent:FindFirstChildWhichIsA("Humanoid")
+							if hum and hum ~= humanoid then
+								hitConn:Disconnect()
+								if conn then conn:Disconnect() end
+								if bv then bv:Destroy() end
+
+								local hitPos = mainPart.Position
+								flyingArrow:Destroy()
+
+								local explodeSound = Instance.new("Sound")
+								explodeSound.SoundId = getcustomasset("ArrowExplode.mp3")
+								explodeSound.Volume = 1
+								explodeSound.Parent = workspace
+								explodeSound:Play()
+
+								task.delay(11, function()
+									local finalSound = Instance.new("Sound")
+									finalSound.SoundId = "rbxassetid://86403148146111"
+									finalSound.Volume = 1
+									finalSound.Parent = workspace
+									finalSound:Play()
+								end)
+
+								if PreBeamTemplate then
+									local pre = PreBeamTemplate:Clone()
+									pre:PivotTo(CFrame.new(hitPos))
+									pre.Parent = workspace
+									pre.Anchored = true
+
+									local preShake = RunService.RenderStepped:Connect(function()
+										camera.CFrame = camera.CFrame * CFrame.Angles(
+											(math.random()-0.5)*0.18, (math.random()-0.5)*0.18, (math.random()-0.5)*0.12
+										)
+									end)
+
+									task.delay(2, function()
+										preShake:Disconnect()
+										if pre then pre:Destroy() end
+
+										local core, floor, hb
+										if BeamCoreTemplate then
+											core = BeamCoreTemplate:Clone()
+											core:PivotTo(CFrame.new(hitPos + Vector3.new(0, 8, 0)))
+											core.Rotation = Vector3.new(0, 0, 90)
+											core.Parent = workspace
+											core.Anchored = true
+										end
+										if FloorTemplate then
+											floor = FloorTemplate:Clone()
+											floor:PivotTo(CFrame.new(hitPos - Vector3.new(0, 4, 0)))
+											floor.Rotation = Vector3.new(0, 0, 90)
+											floor.Parent = workspace
+											floor.Anchored = true
+										end
+										if HitboxTemplate then
+											hb = HitboxTemplate:Clone()
+											hb:PivotTo(CFrame.new(hitPos))
+											hb.Rotation = Vector3.new(0, 0, 90)
+											hb.Parent = workspace
+											hb.Anchored = true
+										end
+
+										local impactShake = RunService.RenderStepped:Connect(function()
+											camera.CFrame = camera.CFrame * CFrame.Angles(
+												(math.random()-0.5)*0.35, (math.random()-0.5)*0.35, (math.random()-0.5)*0.25
+											)
+										end)
+
+										task.delay(7, function()
+											impactShake:Disconnect()
+											if core then core:Destroy() end
+											if floor then floor:Destroy() end
+											if hb then hb:Destroy() end
+										end)
+									end)
+								end
+							end
+						end)
+
+						task.delay(20, function()
+							if flyingArrow then flyingArrow:Destroy() end
+						end)
+					end)
+				end
+			end)
+		end
+
+		task.wait(10)
+		if furnanceAnimPlayer then furnanceAnimPlayer:Stop() end
+
+		if not humanoid:FindFirstChildOfClass("Animator") then
+			Instance.new("Animator", humanoid)
+		end
+
+		humanoid.WalkSpeed = originalSpeed
+	end)
+
+	worldCutTool.Activated:Connect(function()
+		local sfx = Instance.new("Sound")
+		sfx.SoundId = getcustomasset("SLASH.mp3")
+		sfx.Volume = 1
+		sfx.Parent = workspace
+		sfx:Play()
+
+		local originalSpeed = humanoid.WalkSpeed
+		humanoid.WalkSpeed = 0
+
+		local animator = humanoid:FindFirstChildOfClass("Animator")
+		if animator then animator:Destroy() end
+
+		local worldCutAnimPlayer = worldCutKeyframe and PlayKeyframeSequence(character, worldCutKeyframe, 2)
+
+		local dust = DustAttachment and DustAttachment:Clone()
+		if dust then
+			dust.Parent = hrp
+			for _, p in ipairs(dust:GetDescendants()) do
+				if p:IsA("ParticleEmitter") then
+					p.Enabled = true
+				end
+			end
+		end
+
+		task.delay(3.3, function()
+			if dust then dust:Destroy() end
+
+			if SlashMesh then
+				local slash = SlashMesh:Clone()
+				slash.Anchored = false
+				slash.Parent = workspace
+				local root = slash:FindFirstChildWhichIsA("BasePart") or slash
+				if root then
+					slash:PivotTo(hrp.CFrame * CFrame.new(0, 3, -8))
+					local bv = Instance.new("BodyVelocity")
+					bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+					bv.Velocity = hrp.CFrame.LookVector * 250
+					bv.Parent = root
+
+					local conn
+					conn = RunService.Heartbeat:Connect(function()
+						if not slash or not slash.Parent then
+							if conn then conn:Disconnect() end
+							return
+						end
+						if bv.Velocity.Magnitude > 5 then
+							local vel = bv.Velocity
+							local yaw = math.deg(math.atan2(-vel.X, -vel.Z))
+							root.Rotation = Vector3.new(0, yaw, 0)
+						end
+					end)
+				end
+
+				task.delay(10, function()
+					if slash then slash:Destroy() end
+				end)
+			end
+		end)
+
+		task.wait(5)
+		if worldCutAnimPlayer then worldCutAnimPlayer:Stop() end
+
+		if not humanoid:FindFirstChildOfClass("Animator") then
+			Instance.new("Animator", humanoid)
+		end
+
+		humanoid.WalkSpeed = originalSpeed
+	end)
+
+	rushTool.Activated:Connect(function()
+		local sfx = Instance.new("Sound")
+		sfx.SoundId = getcustomasset("HAHAHA.mp3")
+		sfx.Volume = 1
+		sfx.Parent = workspace
+		sfx:Play()
+
+		local originalSpeed = humanoid.WalkSpeed
+		humanoid.WalkSpeed = 75
+
+		local animator = humanoid:FindFirstChildOfClass("Animator")
+		if animator then animator:Destroy() end
+
+		local rushAnimPlayer = rushKeyframe and PlayKeyframeSequence(character, rushKeyframe, 1.1)
+
+		local slashes = SlashesAttachment and SlashesAttachment:Clone()
+		if slashes then
+			slashes.Parent = hrp
+		end
+
+		task.delay(3.2, function()
+			if slashes then slashes:Destroy() end
+		end)
+
+		task.wait(4)
+		if rushAnimPlayer then rushAnimPlayer:Stop() end
+
+		if not humanoid:FindFirstChildOfClass("Animator") then
+			Instance.new("Animator", humanoid)
+		end
+
+		humanoid.WalkSpeed = originalSpeed
+	end)
+end
+
+-- ฟังก์ชันสร้างหน้าต่างเมนูหลัก (Main Hub) แบบสวยหรูและลากย้ายได้
+local function ShowMainHub()
+	local MainFrame = Instance.new("Frame")
+	MainFrame.Name = "MainFrame"
+	MainFrame.Parent = ScreenGui
+	MainFrame.BackgroundColor3 = Color3.fromRGB(16, 16, 22)
+	MainFrame.BorderSizePixel = 0
+	MainFrame.Position = UDim2.new(0.5, -190, 0.5, -145)
+	MainFrame.Size = UDim2.new(0, 380, 0, 290)
+
+	local UICorner = Instance.new("UICorner")
+	UICorner.CornerRadius = UDim.new(0, 14)
+	UICorner.Parent = MainFrame
+
+	local UIStroke = Instance.new("UIStroke")
+	UIStroke.Color = Color3.fromRGB(255, 255, 255)
+	UIStroke.Thickness = 2
+	UIStroke.Parent = MainFrame
+
+	local FrameGrad = Instance.new("UIGradient")
+	FrameGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(138, 43, 226)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 195, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 50, 100))
+	})
+	FrameGrad.Rotation = 35
+	FrameGrad.Parent = UIStroke
+
+	-- แถบหัวข้อด้านบน (ใช้จับลากย้ายหน้าต่างได้)
+	local HeaderBar = Instance.new("Frame")
+	HeaderBar.Parent = MainFrame
+	HeaderBar.BackgroundColor3 = Color3.fromRGB(24, 24, 34)
+	HeaderBar.BorderSizePixel = 0
+	HeaderBar.Size = UDim2.new(1, 0, 0, 48)
+
+	local HeaderCorner = Instance.new("UICorner")
+	HeaderCorner.CornerRadius = UDim.new(0, 14)
+	HeaderCorner.Parent = HeaderBar
+
+	local HeaderCover = Instance.new("Frame")
+	HeaderCover.Parent = HeaderBar
+	HeaderCover.BackgroundColor3 = Color3.fromRGB(24, 24, 34)
+	HeaderCover.BorderSizePixel = 0
+	HeaderCover.Position = UDim2.new(0, 0, 1, -10)
+	HeaderCover.Size = UDim2.new(1, 0, 0, 10)
+
+	local TitleBtn = Instance.new("TextButton")
+	TitleBtn.Parent = HeaderBar
+	TitleBtn.BackgroundTransparency = 1
+	TitleBtn.Size = UDim2.new(1, 0, 1, 0)
+	TitleBtn.Font = Enum.Font.GothamBold
+	TitleBtn.Text = "✦ Vlout STORE Hub ✦  [ลากย้ายได้]"
+	TitleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	TitleBtn.TextSize = 16
+
+	-- ระบบลากย้ายหน้าต่าง (Draggable)
+	local dragging, dragStart, startPos
+	TitleBtn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = MainFrame.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			MainFrame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+
+	-- ฟังก์ชันสร้างปุ่มการ์ดสุดเท่
+	local function CreateStyledCardButton(yPos, title, badgeText, color1, color2, onClick)
+		local Btn = Instance.new("TextButton")
+		Btn.Parent = MainFrame
+		Btn.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+		Btn.BorderSizePixel = 0
+		Btn.Position = UDim2.new(0, 20, 0, yPos)
+		Btn.Size = UDim2.new(1, -40, 0, 88)
+		Btn.Text = ""
+		Btn.AutoButtonColor = false
+
+		local BtnCorner = Instance.new("UICorner")
+		BtnCorner.CornerRadius = UDim.new(0, 12)
+		BtnCorner.Parent = Btn
+
+		local BtnStroke = Instance.new("UIStroke")
+		BtnStroke.Color = Color3.fromRGB(255, 255, 255)
+		BtnStroke.Thickness = 1.6
+		BtnStroke.Parent = Btn
+
+		local BtnGrad = Instance.new("UIGradient")
+		BtnGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, color1),
+			ColorSequenceKeypoint.new(1, color2)
+		})
+		BtnGrad.Parent = BtnStroke
+
+		-- ชื่อสคริปต์ด้านบน
+		local MainText = Instance.new("TextLabel")
+		MainText.Parent = Btn
+		MainText.BackgroundTransparency = 1
+		MainText.Position = UDim2.new(0, 16, 0, 12)
+		MainText.Size = UDim2.new(1, -32, 0, 24)
+		MainText.Font = Enum.Font.GothamBold
+		MainText.Text = title
+		MainText.TextColor3 = Color3.fromRGB(255, 255, 255)
+		MainText.TextSize = 15
+		MainText.TextXAlignment = Enum.TextXAlignment.Left
+
+		-- ป้ายปุ่มกดด้านล่าง (Action Pill)
+		local Pill = Instance.new("Frame")
+		Pill.Parent = Btn
+		Pill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		Pill.BorderSizePixel = 0
+		Pill.Position = UDim2.new(0, 16, 0, 44)
+		Pill.Size = UDim2.new(1, -32, 0, 32)
+
+		local PillCorner = Instance.new("UICorner")
+		PillCorner.CornerRadius = UDim.new(0, 8)
+		PillCorner.Parent = Pill
+
+		local PillGrad = Instance.new("UIGradient")
+		PillGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, color1),
+			ColorSequenceKeypoint.new(1, color2)
+		})
+		PillGrad.Parent = Pill
+
+		local PillText = Instance.new("TextLabel")
+		PillText.Parent = Pill
